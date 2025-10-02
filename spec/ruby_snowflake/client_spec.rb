@@ -86,7 +86,7 @@ RSpec.describe RubySnowflake::Client do
       end
     end
 
-    context "when the query times out" do
+    context "when the query times out during asynchronous execution" do
       before do
         ENV["SNOWFLAKE_QUERY_TIMEOUT"] = "1"
         client.instance_variable_set(:@_enable_polling_queries, true)
@@ -106,6 +106,22 @@ RSpec.describe RubySnowflake::Client do
         # We are not receiving this error because we cancel it before Snowflake can
         expect(client.logger).not_to have_received(:error).with(a_string_including("cancel query"))
         expect(Time.now.to_i - start_time).to be >= 1 #query timeout
+      end
+    end
+
+    context "when the query times out during synchronous execution" do
+      before do
+        ENV["SNOWFLAKE_QUERY_TIMEOUT"] = "1"
+      end
+      after do
+        ENV["SNOWFLAKE_QUERY_TIMEOUT"] = nil
+      end
+      let(:query) { "SELECT SYSTEM$WAIT(5)" }
+
+      it "should raise an exception" do
+        start_time = Time.now.to_i
+        expect { result }.to raise_error(RubySnowflake::QueryTimeoutError)
+        expect(Time.now.to_i - start_time).to be >= 1
       end
     end
 

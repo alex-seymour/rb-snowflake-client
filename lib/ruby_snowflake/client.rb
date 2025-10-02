@@ -157,7 +157,8 @@ module RubySnowflake
           "database" =>  database&.upcase,
           "statement" => query,
           "bindings" => bindings,
-          "role" => role
+          "role" => role,
+          "timeout" => @query_timeout
         }
 
         response = request_with_auth_and_headers(
